@@ -8,7 +8,11 @@ the optimal `pressure_advance` value for the loaded filament.
 
 The `[filament_calibrate]` module makes this available as an ad-hoc,
 one-command calibration and saves the measured result as a named,
-per-filament profile that survives restarts.
+per-filament profile that survives restarts. It also provides a max
+volumetric flow calibration that ramps flow while monitoring the hotend
+thermal response - the same idea as the "Max Flow" mode of
+[PrusaPATuner](https://github.com/CNCKitchen/PrusaPATuner), implemented
+with the hotend thermistor and heater duty cycle instead of a load cell.
 
 ## Configuration
 
@@ -17,6 +21,10 @@ per-filament profile that survives restarts.
 #profile_path:
 #   Where calibration profiles are stored as JSON. The default is
 #   <base_dir>/creality/userdata/config/filament_profiles.json.
+#runs_path:
+#   Directory where raw max-flow run samples are saved as CSV. The
+#   default is a filament_calibration_runs directory next to
+#   profile_path.
 #default_temp: 220
 #   Nozzle temperature used when neither TEMP nor a known MATERIAL is given.
 #temp_tolerance: 3
@@ -29,6 +37,11 @@ per-filament profile that survives restarts.
 #   Retraction (mm) performed after calibration.
 #detect_timeout: 180
 #   Maximum time (s) to wait for the detection result to be applied.
+#flow_step_time: 4
+#   Duration (s) of each flow step during CALIBRATE_MAX_FLOW.
+#flow_temp_drop: 6
+#   Nozzle temperature sag (C) below target that marks the flow limit
+#   during CALIBRATE_MAX_FLOW.
 #run_type: 1
 #   Default AUTO_APAX mode: 1 = extruder-only detection at the purge
 #   position, 2 = detection with XYZE motion.
@@ -45,7 +58,7 @@ per-filament profile that survives restarts.
 
 `CALIBRATE_FILAMENT [NAME=<profile>] [MATERIAL=<PLA|PETG|ABS|...>]
 [TEMP=<C>] [BED_TEMP=<C>] [RUN_TYPE=1|2] [CUT_CONT=<n>]
-[PRIME_LENGTH=<mm>] [SAVE=1] [CLEAN=1] [COOLDOWN=0]`
+[PRIME_LENGTH=<mm>] [WAVE=0] [SAVE=1] [CLEAN=1] [COOLDOWN=0]`
 
 Runs the full calibration sequence:
 
@@ -70,6 +83,43 @@ CALIBRATE_FILAMENT NAME=test_run SAVE=0 COOLDOWN=1
 
 The calibration must be started with filament loaded to the nozzle. It is
 refused while a print is active.
+
+With `WAVE=1` the firmware's `WAVE_APAX` streaming mode is enabled around
+the detection, sending the live pressure waveform via UDP to the host
+configured with the `prth_dbg_ippt` option of `[prtouch_v3]` - the K2
+equivalent of the metrics stream PrusaPATuner charts on Prusa printers.
+
+### CALIBRATE_MAX_FLOW
+
+`CALIBRATE_MAX_FLOW [NAME=<profile>] [MATERIAL=<PLA|PETG|ABS|...>]
+[TEMP=<C>] [BED_TEMP=<C>] [START_FLOW=5] [END_FLOW=30] [STEP=2]
+[STEP_TIME=4] [TEMP_DROP=6] [PRIME_LENGTH=<mm>] [SAVE=1] [CLEAN=1]
+[COOLDOWN=0]`
+
+Finds the maximum volumetric flow (mm³/s) the hotend can sustain with the
+loaded filament. After the same home/park/heat/prime sequence as
+`CALIBRATE_FILAMENT`, the module extrudes into the waste chute at
+increasing flow rates (`START_FLOW` to `END_FLOW` in `STEP` increments,
+`STEP_TIME` seconds each) while sampling the nozzle temperature and heater
+duty cycle. When melting demand exceeds the hotend's capacity the nozzle
+temperature sags; a sag of more than `TEMP_DROP` below target marks the
+limit. The result reports:
+
+- `max_volumetric_flow`: the highest flow sustained without sag
+- `recommended_volumetric_flow`: 90% of that, for the slicer's "max
+  volumetric speed" filament setting
+- a per-step summary saved in the profile, and the raw samples
+  (flow, time, temperature, heater power) as a CSV under `runs_path`
+  for offline analysis
+
+Example:
+
+```
+CALIBRATE_MAX_FLOW NAME=sunlu_pla_black MATERIAL=PLA TEMP=215 END_FLOW=25
+```
+
+Results merge into the same profile as `CALIBRATE_FILAMENT`, so one
+profile carries both the measured pressure advance and the flow limit.
 
 ### FILAMENT_PROFILE_APPLY
 
