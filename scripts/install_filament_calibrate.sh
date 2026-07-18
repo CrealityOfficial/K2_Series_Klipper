@@ -28,7 +28,19 @@ usage() {
 HOST="$1"
 USER="${2:-root}"
 TARGET="$USER@$HOST"
-SSH="ssh ${SSH_OPTS:-} $TARGET"
+
+# Reuse one authenticated connection for every ssh/scp below so the
+# password is asked at most once (requires OpenSSH; harmlessly ignored
+# by clients that lack ControlMaster support). Tip: install a key with
+# 'ssh-copy-id root@<printer-ip>' to skip passwords entirely.
+CTRL_PATH="${TMPDIR:-/tmp}/fcal_ssh_$$"
+SSH_OPTS="${SSH_OPTS:-} -o ControlMaster=auto -o ControlPath=$CTRL_PATH -o ControlPersist=60"
+cleanup() {
+    ssh $SSH_OPTS -O exit "$TARGET" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+SSH="ssh $SSH_OPTS $TARGET"
 
 if [ ! -f "$MODULE" ]; then
     echo "Error: $MODULE not found - run this script from the repository" \
