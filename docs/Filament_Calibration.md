@@ -14,6 +14,23 @@ thermal response - the same idea as the "Max Flow" mode of
 [PrusaPATuner](https://github.com/CNCKitchen/PrusaPATuner), implemented
 with the hotend thermistor and heater duty cycle instead of a load cell.
 
+## Installing on a printer
+
+The feature is host-side only - no MCU flashing is required. With root
+access enabled on the printer (Settings -> Root account on the
+touchscreen), run from the repository root on your PC:
+
+```
+scripts/install_filament_calibrate.sh <printer-ip>
+```
+
+The script locates the running Klipper installation and its live
+printer.cfg, copies `filament_calibrate.py` into `klippy/extras/`, backs
+up the config and appends the `[filament_calibrate]` section if missing,
+then restarts Klipper. It is safe to re-run (e.g. after a Creality
+firmware update overwrites the Klipper directory). Verify the install
+from the console with `FILAMENT_PROFILE_LIST`.
+
 ## Configuration
 
 ```
