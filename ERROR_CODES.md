@@ -21,7 +21,7 @@ So `TE2509` = firmware `key509`, `FR2849` = `key849`, `CB2565` = `key565`. Creal
 
 Codes starting `0xxx` (e.g. `CM0115`, `AC0101`) are prompts/notices from the screen and AI software, not from this firmware, so they're in the "not in this source" section at the end.
 
-**How the descriptions show up:** the firmware on this branch leaves every error message exactly as Creality sends it, and prints the description as an extra console line straight after it, e.g. `// TE2564 (key564): Nozzle not heating at the expected rate...`
+**How the descriptions show up:** the firmware on this branch leaves every error message exactly as Creality sends it, and prints the description as an extra console line straight after it, e.g. `// Error TE2564: Nozzle not heating at the expected rate...`
 
 **`x` in a screen code** means the code exists in firmware but I haven't confirmed which letter prefix the screen puts in front of it; the number is what matters.
 

@@ -217,7 +217,7 @@ def lookup(num):
 
 def describe(msg):
     """Return a one-line description such as
-    "TE2564 (key564): Nozzle not heating at the expected rate. ..."
+    "Error TE2564: Nozzle not heating at the expected rate. ..."
     for an error message, or None if it has no known code. Never raises."""
     try:
         if not isinstance(msg, str):
@@ -230,6 +230,6 @@ def describe(msg):
         if found is None:
             return None
         screen_code, text = found
-        return "%s (key%d): %s" % (screen_code, num, text)
+        return "Error %s: %s" % (screen_code, text)
     except Exception:
         return None
