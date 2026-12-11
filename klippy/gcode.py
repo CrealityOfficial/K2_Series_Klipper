@@ -9,6 +9,7 @@ from extras.tool import reportInformation
 from extras.base_info import base_dir
 import cProfile
 import pstats
+import error_descriptions
 class CommandError(Exception):
     pass
 
@@ -354,6 +355,7 @@ class GCodeDispatch:
     def _respond_error(self, msg):
         import time
         from extras.tool import reportInformation
+        msg = error_descriptions.annotate(msg)
         try:
             v_sd = self.printer.lookup_object('virtual_sdcard')
             if v_sd.print_id and "key" in msg and re.findall('key(\d+)', msg) and v_sd.cur_print_data:

@@ -5,6 +5,7 @@
 # This file may be distributed under the terms of the GNU GPLv3 license
 import logging, socket, os, sys, errno, json, collections
 import gcode
+import error_descriptions
 
 REQUEST_LOG_SIZE = 20
 
@@ -33,7 +34,7 @@ class WebRequestError(gcode.CommandError):
     def to_dict(self):
         return {
             'error': 'WebRequestError',
-            'message': str(self)}
+            'message': error_descriptions.annotate(str(self))}
 
 class Sentinel:
     pass

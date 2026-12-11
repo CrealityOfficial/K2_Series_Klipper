@@ -7,6 +7,7 @@
 import sys, os, gc, optparse, logging, time, collections, importlib
 import util, reactor, queuelogger, msgproto
 import gcode, configfile, pins, mcu, toolhead, webhooks
+import error_descriptions
 
 message_ready = "Printer is ready"
 
@@ -76,6 +77,7 @@ class Printer:
     def is_shutdown(self):
         return self.in_shutdown_state
     def _set_state(self, msg):
+        msg = error_descriptions.annotate(msg)
         if self.state_message in (message_ready, message_startup):
             self.state_message = msg
         if (msg != message_ready
