@@ -1,16 +1,18 @@
 # Plain-English descriptions for Creality "keyNNN" error codes.
 #
 # The screen shows these errors as <letter prefix> + (2000 + NNN), for
-# example key564 -> TE2564. annotate() adds a "description" field to the
-# error JSON so the meaning travels with the code, instead of only a bare
-# number. See ERROR_CODES.md at the top of the repo for the full list.
+# example key564 -> TE2564. See ERROR_CODES.md at the top of the repo for the full list.
+#
+# The original error message is never modified: describe() only returns a
+# separate line of text, which gcode.py prints to the console as an extra
+# "// ..." info line after the error. Anything the screen or cloud parses
+# stays byte-for-byte what Creality's firmware sends.
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
-import json, re
+import re
 
-# code -> (screen prefix, description). Keep descriptions ASCII and free of
-# double quotes and backslashes: callers splice them into JSON and
-# virtual_sdcard eval()s the result.
+# code -> (screen prefix, description). The prefix is left blank where
+# Creality's published tables don't confirm which letters the screen shows.
 DESCRIPTIONS = {
     # Startup / generic
     0: ("", "Could not connect to a control board at startup. See the text after the code for the cause."),
@@ -21,7 +23,7 @@ DESCRIPTIONS = {
 
     # Temperatures and heaters
     92: ("", "A temperature reading went out of its safe range. Heaters turned off."),
-    111: ("TE", "Tried to extrude while the nozzle is below the minimum extrusion temperature (about 170C)."),
+    111: ("", "Tried to extrude while the nozzle is below the minimum extrusion temperature (about 170C)."),
     339: ("", "Requested fan temperature is outside the allowed range."),
     340: ("", "Requested heater temperature is outside the allowed range."),
     509: ("TE", "Nozzle temperature sensor open circuit (reads below 0C). Check the toolhead thermistor cable and connector."),
@@ -31,7 +33,7 @@ DESCRIPTIONS = {
     515: ("TE", "Nozzle temperature sensor shorted (reads above 500C). Check the thermistor and its cable for damage."),
     516: ("CB", "Bed temperature sensor shorted (reads above 500C). Check the bed thermistor wiring."),
     517: ("CT", "Chamber temperature sensor shorted."),
-    518: ("BM", "Mainboard temperature sensor shorted."),
+    518: ("", "Mainboard temperature sensor shorted."),
     519: ("CP", "Chamber heater fan stopped, so the chamber heater was switched off for safety."),
     558: ("", "A heater is not heating at the expected rate. Heaters turned off."),
     559: ("CP", "Chamber heater not heating at the expected rate. Check the chamber heater and its fan."),
@@ -45,20 +47,20 @@ DESCRIPTIONS = {
     94: ("", "Control board shutdown: command request. Restart the printer."),
     294: ("", "Timed out waiting for a reply from a control board. Check board cables."),
     295: ("", "Restarting a control board failed."),
-    296: ("", "Board firmware does not match the printer config. Re-flash firmware or restart."),
+    296: ("", "A control board is still running an older config than printer.cfg. Klipper restarts the board automatically; if it keeps happening, power cycle the printer. No re-flash needed."),
     299: ("", "Unable to configure a control board."),
     300: ("", "A control board reported an error during setup."),
     301: ("", "Automatic reset of a control board failed. Power cycle the printer."),
-    302: ("", "Board firmware does not match the printer config (too few moves available)."),
+    302: ("", "A control board reported too few move slots for this config. Restart the printer; if it persists, report it to Creality."),
     353: ("", "Control board shutdown: stepper timing lost (stepper too far in past). Restart the printer."),
     354: ("", "Control board shutdown: an output stayed on longer than its safety limit."),
     355: ("", "Control board shutdown: missed an output event. Often an extruder board communication problem."),
     356: ("", "Control board shutdown: output update was not valid. Restart the printer."),
     505: ("", "Stepper motor driver reported a fault (overheat, short, open coil or reset). The message names the motor. Check its cable."),
-    560: ("BM", "Lost communication with the mainboard."),
-    561: ("BM", "Lost communication with the toolhead board. Check the toolhead cable."),
-    562: ("BM", "Lost communication with the leveling board."),
-    563: ("BS", "Lost communication with the host control process."),
+    560: ("", "Lost communication with the mainboard."),
+    561: ("", "Lost communication with the toolhead board. Check the toolhead cable."),
+    562: ("", "Lost communication with the leveling board."),
+    563: ("", "Lost communication with the host control process."),
     570: ("", "Could not write to a stepper motor driver. Check motor driver wiring."),
 
     # Motion, homing, range
@@ -100,16 +102,16 @@ DESCRIPTIONS = {
     # Belt tensioners (odd/even = one per belt)
     710: ("CA", "Belt tension module abnormal."),
     711: ("CA", "Automatic belt tensioning failed."),
-    712: ("CA", "Lost communication with belt tension module 1."),
-    713: ("CA", "Lost communication with belt tension module 2."),
-    714: ("CA", "Belt tension module 1 strain gauge not calibrated or reading invalid."),
-    715: ("CA", "Belt tension module 2 strain gauge not calibrated or reading invalid."),
-    716: ("CA", "Belt 1 tension is out of range."),
-    717: ("CA", "Belt 2 tension is out of range."),
-    718: ("CA", "Belt 1 tensioning timed out."),
-    719: ("CA", "Belt 2 tensioning timed out."),
-    720: ("CA", "Belt tension module 1 strain gauge calibration value is zero."),
-    721: ("CA", "Belt tension module 2 strain gauge calibration value is zero."),
+    712: ("", "Lost communication with belt tension module 1."),
+    713: ("", "Lost communication with belt tension module 2."),
+    714: ("", "Belt tension module 1 strain gauge not calibrated or reading invalid."),
+    715: ("", "Belt tension module 2 strain gauge not calibrated or reading invalid."),
+    716: ("", "Belt 1 tension is out of range."),
+    717: ("", "Belt 2 tension is out of range."),
+    718: ("", "Belt 1 tensioning timed out."),
+    719: ("", "Belt 2 tensioning timed out."),
+    720: ("", "Belt tension module 1 strain gauge calibration value is zero."),
+    721: ("", "Belt tension module 2 strain gauge calibration value is zero."),
 
     # Servo motors
     781: ("CM", "Motor speed limit exceeded."),
@@ -117,18 +119,18 @@ DESCRIPTIONS = {
     783: ("CM", "Motor hit an obstacle while moving (position tracking error)."),
     790: ("CM", "Motor identification error."),
     798: ("CM", "Could not connect to a step-servo motor."),
-    799: ("CM", "Motor control: failed to set initial pin state."),
-    800: ("CM", "Motor control: failed to restore pin state."),
-    801: ("CM", "Failed to set Z motor stall detection."),
-    802: ("CM", "Failed to set extruder motor stall detection."),
-    803: ("CM", "Failed to write a motor parameter."),
+    799: ("", "Motor control: failed to set initial pin state."),
+    800: ("", "Motor control: failed to restore pin state."),
+    801: ("", "Failed to set Z motor stall detection."),
+    802: ("", "Failed to set extruder motor stall detection."),
+    803: ("", "Failed to write a motor parameter."),
 
     # Cutter
     841: ("TC", "Cutter did not spring back: it may be jammed."),
     854: ("TC", "Filament was still present when the cutter fired."),
     855: ("TC", "Cutter position error: cutter calibration failed."),
     856: ("TC", "No cutter detected: it may be jammed or missing."),
-    866: ("TC", "No cutter detected: it may be jammed or missing."),
+    866: ("", "No cutter detected: it may be jammed or missing."),
 
     # CFS
     831: ("FS", "Lost communication with the CFS. Check its cable."),
@@ -160,7 +162,7 @@ DESCRIPTIONS = {
     862: ("FS", "CFS right RFID reader board error."),
     863: ("TR", "Filament still detected in the toolhead after retract: a piece may have broken off inside the extruder."),
     864: ("FB", "CFS feed error: buffer did not reach its full position."),
-    865: ("FR", "CFS retract error: filament stuck at the hub."),
+    865: ("", "CFS retract error: filament stuck at the hub."),
 
     # Print job / files / G-code
     7: ("", "PID calibration was interrupted."),
@@ -183,17 +185,20 @@ DESCRIPTIONS = {
     513: ("", "Malformed G-code command."),
     514: ("", "Malformed G-code command arguments."),
     571: ("XD", "Print file is corrupted. Re-slice and upload it again."),
-    572: ("XD", "Print file is corrupted. Re-slice and upload it again."),
+    572: ("", "Print file is corrupted. Re-slice and upload it again."),
 }
 
 # Ranges whose individual meanings only exist in compiled modules.
 RANGES = [
     (520, 533, "", "Bed pressure sensor (leveling) error."),
-    (761, 768, "TE", "Nozzle pressure sensor or Z homing error during leveling."),
+    (763, 767, "", "Nozzle pressure sensor or Z homing error during leveling."),
     (781, 797, "CM", "Step-servo motor fault (overcurrent, voltage, encoder, phase or tracking error)."),
 ]
 
-_CODE_RE = re.compile(r'''(["']code["']\s*:\s*["'])(?:key)?(\d+)(["'])''')
+# Only match the code field at the very start of the JSON message (after an
+# optional "!! " console prefix), so text inside "msg" can never be mistaken
+# for the code.
+_CODE_RE = re.compile(r'''^\s*(?:!!\s*)?\{\s*["']code["']\s*:\s*["'](?:key)?(\d{1,4})["']''')
 
 
 def lookup(num):
@@ -210,22 +215,21 @@ def lookup(num):
     return "%s%d" % (prefix, 2000 + num), text
 
 
-def annotate(msg):
-    """Insert a "description" field after the "code" field of an error
-    message, e.g. {"code":"key564", "description":"TE2564: Nozzle not
-    heating ...", "msg":...}. Messages without a known code, or that are
-    already annotated, are returned unchanged. Never raises."""
+def describe(msg):
+    """Return a one-line description such as
+    "TE2564 (key564): Nozzle not heating at the expected rate. ..."
+    for an error message, or None if it has no known code. Never raises."""
     try:
-        if not isinstance(msg, str) or '"description"' in msg:
-            return msg
-        m = _CODE_RE.search(msg)
+        if not isinstance(msg, str):
+            return None
+        m = _CODE_RE.match(msg)
         if m is None:
-            return msg
-        found = lookup(int(m.group(2)))
+            return None
+        num = int(m.group(1))
+        found = lookup(num)
         if found is None:
-            return msg
+            return None
         screen_code, text = found
-        field = ', "description": %s' % (json.dumps("%s: %s" % (screen_code, text)),)
-        return msg[:m.end()] + field + msg[m.end():]
+        return "%s (key%d): %s" % (screen_code, num, text)
     except Exception:
-        return msg
+        return None

@@ -9,7 +9,14 @@ from extras.tool import reportInformation
 from extras.base_info import base_dir
 import cProfile
 import pstats
-import error_descriptions
+# Plain-English error descriptions. If the module is missing or broken,
+# fall back to a no-op so Klipper still starts exactly as before.
+try:
+    from error_descriptions import describe as _describe_error
+except Exception:
+    logging.exception("error_descriptions unavailable")
+    def _describe_error(msg):
+        return None
 class CommandError(Exception):
     pass
 
@@ -174,6 +181,10 @@ class GCodeDispatch:
         self.is_printer_ready = False
         self.gcode_handlers = self.base_gcode_handlers
         self._respond_state("Shutdown")
+        try:
+            self._respond_description(self.printer.get_state_message()[0])
+        except Exception:
+            logging.exception("Unable to describe shutdown reason")
     def _handle_disconnect(self):
         self._respond_state("Disconnect")
     def _handle_ready(self):
@@ -347,6 +358,19 @@ class GCodeDispatch:
     def respond_raw(self, msg):
         for cb in self.output_callbacks:
             cb(msg)
+        try:
+            if isinstance(msg, str) and msg.startswith('!! '):
+                self._respond_description(msg)
+        except Exception:
+            logging.exception("Unable to describe error")
+    def _respond_description(self, msg):
+        # Send the error's plain-English meaning as a separate "//" info
+        # line. The error message itself is never changed.
+        desc = _describe_error(msg)
+        if desc:
+            logging.info("Error description: %s", desc)
+            for cb in self.output_callbacks:
+                cb("// " + desc)
     def respond_info(self, msg, log=True):
         if log:
             logging.info(msg)
@@ -355,7 +379,6 @@ class GCodeDispatch:
     def _respond_error(self, msg):
         import time
         from extras.tool import reportInformation
-        msg = error_descriptions.annotate(msg)
         try:
             v_sd = self.printer.lookup_object('virtual_sdcard')
             if v_sd.print_id and "key" in msg and re.findall('key(\d+)', msg) and v_sd.cur_print_data:

@@ -21,6 +21,8 @@ So `TE2509` = firmware `key509`, `FR2849` = `key849`, `CB2565` = `key565`. Creal
 
 Codes starting `0xxx` (e.g. `CM0115`, `AC0101`) are prompts/notices from the screen and AI software, not from this firmware, so they're in the "not in this source" section at the end.
 
+**How the descriptions show up:** the firmware on this branch leaves every error message exactly as Creality sends it, and prints the description as an extra console line straight after it, e.g. `// TE2564 (key564): Nozzle not heating at the expected rate...`
+
 **`x` in a screen code** means the code exists in firmware but I haven't confirmed which letter prefix the screen puts in front of it; the number is what matters.
 
 **Legend for the Source column:** `src` = read in Python source · `bin` = found in a compiled module · `CR` = meaning only from Creality's published table (the code that raises it isn't in this repo).
@@ -38,7 +40,7 @@ Codes starting `0xxx` (e.g. `CM0115`, `AC0101`) are prompts/notices from the scr
 | TE2515 | 515 | Nozzle thermistor reads above 500 °C, so it's **shorted**. | src `mcu.py` |
 | CB2516 | 516 | Bed thermistor reads above 500 °C, so it's **shorted**. | src `mcu.py` |
 | CT2517 | 517 | Chamber sensor **shorted** (>500 °C). | src `mcu.py` |
-| BM2518 | 518 | Mainboard temp sensor **shorted** (>500 °C). | src `mcu.py` |
+| x2518 | 518 | Mainboard temp sensor **shorted** (>500 °C). | src `mcu.py` |
 | CP2519 | 519 | Chamber heater (PTC) fan reads 0 RPM, so the PTC heater has been shut off to stop it cooking itself. | src `heaters.py` |
 | CP2559 | 559 | **Chamber heater not heating at the expected rate.** | src `verify_heater.py` |
 | TE2564 | 564 | **Nozzle not heating at the expected rate.** Usually a loose heater cartridge or thermistor, a draft or missing sock, or a failing heater. All heaters are turned off and the printer shuts down. | src `verify_heater.py` |
@@ -69,11 +71,11 @@ Codes starting `0xxx` (e.g. `CM0115`, `AC0101`) are prompts/notices from the scr
 | x2356 | 356 | MCU shutdown: update_digital_out not valid with active queue. | src `mcu.py` |
 | x2294 | 294 | Timed out waiting for a response from an MCU (also used for extruder board retries). | src `mcu.py` |
 | x2295 | 295 | Tried to restart an MCU and it failed. | src `mcu.py` |
-| x2296 | 296 | MCU firmware's config CRC doesn't match the host config. Firmware/config mismatch; usually needs a firmware re-flash or restart. | src `mcu.py` |
+| x2296 | 296 | A control board is still running an older config than `printer.cfg` (config CRC mismatch). Klipper restarts the board automatically; if it keeps happening, power-cycle. **No re-flash needed.** | src `mcu.py` |
 | x2299 | 299 | Unable to configure an MCU. | src `mcu.py` |
 | x2300 | 300 | MCU reported an error during config. | src `mcu.py` |
 | x2301 | 301 | Automatic reset of an MCU failed. | src `mcu.py` |
-| x2302 | 302 | Too few moves available on an MCU (firmware/config mismatch). | src `mcu.py` |
+| x2302 | 302 | A control board reported too few move slots for this config (board firmware build limit). Restart; if it persists, report it to Creality. | src `mcu.py` |
 | x2570 | 570 | Couldn't write to a TMC stepper driver over UART. Driver comms problem. | src `tmc_uart.py` |
 | x2505 | 505 | **TMC stepper driver reported a fault** (over-temp, short to ground, open load, or a driver reset). The message names which stepper. | src `tmc.py` |
 
@@ -119,15 +121,15 @@ Codes starting `0xxx` (e.g. `CM0115`, `AC0101`) are prompts/notices from the scr
 
 ## Belt auto-tensioner (CA)
 
-Odd and even codes are the same error on the two belt tensioners (left/right, i.e. one per belt).
+Odd and even codes are the same error on the two belt tensioners (one per belt). Creality only publishes the CA prefix for 2710/2711, so the others are marked `x`.
 
 | Screen | Key | What it means | Source |
 |---|---|---|---|
-| CA2712 / 2713 | 712/713 | **Lost RS-485 communication with the belt tensioner module.** | src `belt_mdl.py` |
-| CA2714 / 2715 | 714/715 | Belt tensioner **strain gauge not calibrated / reading invalid**. | src `belt_mdl.py` |
-| CA2716 / 2717 | 716/717 | **Abnormal belt tension**: reading out of the acceptable range. | src `belt_mdl.py` |
-| CA2718 / 2719 | 718/719 | **Belt tensioning timed out**: couldn't reach target tension. | src `belt_mdl.py` |
-| CA2720 / 2721 | 720/721 | Strain gauge calibration value is zero. | src `belt_mdl.py` |
+| x2712 / 2713 | 712/713 | **Lost RS-485 communication with the belt tensioner module.** | src `belt_mdl.py` |
+| x2714 / 2715 | 714/715 | Belt tensioner **strain gauge not calibrated / reading invalid**. | src `belt_mdl.py` |
+| x2716 / 2717 | 716/717 | **Abnormal belt tension**: reading out of the acceptable range. | src `belt_mdl.py` |
+| x2718 / 2719 | 718/719 | **Belt tensioning timed out**: couldn't reach target tension. | src `belt_mdl.py` |
+| x2720 / 2721 | 720/721 | Strain gauge calibration value is zero. | src `belt_mdl.py` |
 | CA2710 / 2711 | 710/711 | Belt tension module abnormal / auto-tension failure. | CR |
 
 ## Servo motors (CM) & cutter
@@ -143,7 +145,7 @@ Odd and even codes are the same error on the two belt tensioners (left/right, i.
 | CM2781–2797 | 781–797 | Servo motor fault codes, read from the motor's own error register. The binary carries these fault names: peak over-current, continuous over-current, hardware over-current, supply voltage too low, phase not connected, phase resistance mismatch, value abnormal, unstable, encoder read error, encoder jump, position tracking error too large, position command jump, position feedback over limit, speed over limit, MCU overheating, communication error, other. Creality publishes **2781 = speed limit exceeded**, **2782 = hardware fault**, **2783 = obstacle hit (tracking error)**, **2790 = motor identification error**. | bin + CR |
 | TC2854 | 854 | **Filament still present when the cutter fired** (cutter calibration). | bin |
 | TC2855 | 855 | **Cutter position error** (cutter calibration failed). | bin |
-| TC2856 / 2866 | 856/866 | **No cutter detected**: cutter jammed or missing. | bin |
+| TC2856 / x2866 | 856/866 | **No cutter detected**: cutter jammed or missing. | bin |
 | TC2841 | 841 | Cutter sensor not triggered / **cutter didn't spring back** (jammed). | bin `box` |
 
 ## CFS (multi-material box, F)
@@ -179,7 +181,7 @@ Odd and even codes are the same error on the two belt tensioners (left/right, i.
 | FS2862 | 862 | **Right RFID reader board error**. | bin |
 | TR2863 | 863 | Retract "succeeded" but the **toolhead filament sensor still sees filament**, so a piece probably snapped off inside the extruder. | bin |
 | FB2864 | 864 | Feed error: fed but the buffer "full" limit never triggered. | bin |
-| FR2865 | 865 | Retract error: failed to exit connectors (second variant of 849). | bin |
+| x2865 | 865 | Retract error: failed to exit connectors (second variant of 849). | bin |
 | — | 842 | Not present in this build. | — |
 
 ## Print job / files / G-code
@@ -216,7 +218,7 @@ These are progress reports the firmware sends to the screen and cloud. They're n
 | 601 | Print paused |
 | 602 | Print resumed |
 | 603 | Print cancelled |
-| 608 | Print started (carries the print ID) |
+| 608 | Print ended (finished, cancelled or errored): tells the camera to stop; carries the print ID |
 | 609 | AI camera image report |
 | 701 | Print job summary/history record |
 
